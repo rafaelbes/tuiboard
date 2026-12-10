@@ -10,7 +10,9 @@
  * layout.
  */
 
-import { Show, createMemo } from "solid-js";
+import { Show, createEffect, createMemo, onCleanup } from "solid-js";
+
+import { reportCursorTitle } from "~/ui/cursor-title";
 
 import { PRIORITY_COLOR, PRIORITY_GLYPH, T, cellWidth, fmtMin } from "~/ui/glyphs";
 import { isoToday, isoTomorrow } from "~/store/index";
@@ -80,6 +82,14 @@ export function TaskRow(props: TaskRowProps) {
   const visibleTitle = createMemo(() =>
     tailTruncate(props.task.displayTitle || "(empty)", titleBudget()),
   );
+
+  // The cursor row tells the bottom bar its full title when it had to cut it.
+  const me = {};
+  createEffect(() => {
+    const full = props.task.displayTitle || "(empty)";
+    reportCursorTitle(me, props.cursor && visibleTitle() !== full ? full : undefined);
+  });
+  onCleanup(() => reportCursorTitle(me, undefined));
 
   return (
     <box

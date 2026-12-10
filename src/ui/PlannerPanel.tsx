@@ -21,16 +21,16 @@ const vpRowId = (flatIndex: number) => `${VP_ROW_PREFIX}${flatIndex}`;
 
 const SECTION_HEADER: Record<string, { label: string; color: string }> = {
   overdue: { label: "● Overdue", color: T.overdue },
-  today: { label: "● Today", color: T.todayPale },
-  tomorrow: { label: "→ Tomorrow", color: T.textDim },
+  today: { label: "● Hoje", color: T.todayPale },
+  tomorrow: { label: "● Amanhã", color: T.todayPale },
 };
 
 // Only the agenda and priority buckets get a header. The "rest" bucket has
 // no header of its own — its items already sit under their own
 // `— board · column —` sub-dividers, so a generic label would be redundant.
 const BUCKET_HEADER: Record<string, { label: string; color: string }> = {
-  agenda: { label: "⏰ Agenda", color: T.todayPale },
-  priority: { label: "🔺 Priority", color: T.today },
+  agenda: { label: "⏰ Agenda", color: T.border },
+  priority: { label: "⭐ Prioridade", color: T.border },
 };
 
 export function PlannerPanel(props: { store: TuiStore }) {

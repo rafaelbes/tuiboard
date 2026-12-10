@@ -1443,6 +1443,10 @@ export function createTuiStore({ config }: CreateStoreOptions) {
    * cursor reference aligned with the rendered list).
    */
   function applyBoardFilter(tasks: Task[]): Task[] {
+    return sortByScheduled(filterBoardTasks(tasks));
+  }
+
+  function filterBoardTasks(tasks: Task[]): Task[] {
     const f = state.ui.filter;
     if (f === "all") return tasks;
     const today = isoToday();
@@ -2268,6 +2272,40 @@ function loadAll(config: Config): LoadedBoard[] {
     }
   }
   return out;
+}
+
+/** Sort rank of each priority: lower sorts first. No priority sorts last. */
+const PRIORITY_RANK: Record<PriorityLevel, number> = {
+  highest: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  lowest: 4,
+  none: 5,
+};
+
+/**
+ * Board columns are always shown sorted by:
+ *   1. scheduled date, earliest first (so overdue tasks lead), undated last;
+ *   2. priority, highest first, tasks without one last;
+ *   3. time block start, tasks without one last.
+ * Display only — the file keeps its own order. The sort is stable, so ties
+ * keep the order they have in the file.
+ */
+export function sortByScheduled(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    if (a.scheduled !== b.scheduled) {
+      if (a.scheduled === undefined) return 1;
+      if (b.scheduled === undefined) return -1;
+      return a.scheduled < b.scheduled ? -1 : 1;
+    }
+    const pa = PRIORITY_RANK[a.priority];
+    const pb = PRIORITY_RANK[b.priority];
+    if (pa !== pb) return pa - pb;
+    const sa = a.timeBlock?.startMin ?? Infinity;
+    const sb = b.timeBlock?.startMin ?? Infinity;
+    return sa === sb ? 0 : sa < sb ? -1 : 1;
+  });
 }
 
 export function isoToday(): string {

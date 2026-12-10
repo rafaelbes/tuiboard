@@ -11,6 +11,7 @@ import { isoToday } from "~/store/index";
 import { ATTR, T } from "~/ui/glyphs";
 import type { TuiStore } from "~/store/index";
 import { hintsFor } from "~/ui/hints";
+import { cutCursorTitle } from "~/ui/cursor-title";
 
 export function TopBar(props: { store: TuiStore }) {
   const boards = () => props.store.state.boards;
@@ -123,6 +124,8 @@ function CompactBar(props: { store: TuiStore; label: string }) {
 
 export function BottomBar(props: { store: TuiStore }) {
   const banner = () => props.store.state.ui.banner;
+  // Not over a dialog: it covers the board, and has its own text.
+  const fullTitle = () => (props.store.state.ui.modal ? undefined : cutCursorTitle());
   const hints = () => {
     const ui = props.store.state.ui;
     return hintsFor({
@@ -148,8 +151,10 @@ export function BottomBar(props: { store: TuiStore }) {
         <Show
           when={banner()}
           fallback={
-            <text>
-              <span style={{ fg: T.textDim }}>{" "}</span>
+            // Between messages the line is free: it shows the full title of
+            // the cursor's task when its row had to cut it.
+            <text wrapMode="none" truncate>
+              <span style={{ fg: T.text }}>{fullTitle() ? `▸ ${fullTitle()}` : " "}</span>
             </text>
           }
         >

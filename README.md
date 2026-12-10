@@ -594,6 +594,7 @@ block is armed, how to move, resize, keep or undo it.
 | `s` | Schedule date modal |
 | `t` | Set scheduled = today |
 | `m` | Set scheduled = tomorrow (same from the Agenda as from the board) |
+| `u` | Unschedule — clear the date and time block |
 | `.` | Schedule **now** — time block at the next 15-min slot |
 | `b` | Set time block modal |
 | `p` | Cycle priority (none → 🔺 → ⏫ → 🔼 → 🔽 → ⏬ → none) |

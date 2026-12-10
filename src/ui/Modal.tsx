@@ -1413,6 +1413,7 @@ const HELP_SECTIONS: HelpSection[] = [
       ["s", "Schedule date modal (t/m/+N/lun/YYYY-MM-DD — same t/m as the board)"],
       ["t", "Set scheduled = today"],
       ["m", "Set scheduled = tomorrow"],
+      ["u", "Unschedule — clear the date and time block"],
       [".", "Schedule now — time block at next 15-min slot (30min)"],
       ["b", "Set time block modal"],
       ["p", "Cycle priority (none → 🔺 → ⏫ → 🔼 → 🔽 → ⏬ → none)"],

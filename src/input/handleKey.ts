@@ -36,7 +36,7 @@ import {
   type TaskRef,
   type TuiStore,
 } from "~/store/index";
-import type { Board, PriorityLevel } from "~/types";
+import type { Board, PriorityLevel, Task } from "~/types";
 import { buildTimelineEntries, buildUnscheduledToday, formatAgendaDay } from "~/store/timeline";
 import { buildPlannerItems } from "~/store/planner-panel";
 import { jumpToKanban } from "~/ui/TimelineView";
@@ -656,15 +656,7 @@ function handleBoardZone(
   if (!col) return;
 
   const allTasks = col.children.filter(isTask);
-  // Open tasks pass through the same filter the board view applies — so
-  // the cursor row index always lines up with the rendered list, even
-  // when `f` has narrowed it to today/overdue/etc.
-  const openTasks = store.applyBoardFilter(allTasks.filter((t) => !t.done));
-  // Visible task list mirrors what the column renders: in zoom mode the
-  // user can navigate into done tasks too; otherwise only open.
-  const visibleTasks = store.singlePane()
-    ? [...openTasks, ...allTasks.filter((t) => t.done)]
-    : openTasks;
+  const visibleTasks = visibleColumnTasks(store, allTasks);
 
   // Navigation
   if (key.name === "j" || key.name === "down") {
@@ -784,6 +776,30 @@ function handleBoardZone(
   };
 
   dispatchTaskAction(store, key, cursorRef, openLater);
+
+  // Columns are shown sorted (by date, then priority), so changing the priority
+  // or clearing the date can move the task to another row. Keep the cursor on
+  // the task: find it again by its file position, which neither change touches.
+  if (key.name === "p" || key.name === "u") {
+    const nowCol = store.state.boards[ui.activeBoardIndex]?.board.columns[cursorRef.columnIndex];
+    if (!nowCol) return;
+    const nowAll = nowCol.children.filter(isTask);
+    const task = nowAll[cursorRef.taskIndex];
+    const row = task ? visibleColumnTasks(store, nowAll).indexOf(task) : -1;
+    if (row >= 0) store.setCursor(cursorRef.columnIndex, row);
+  }
+}
+
+/**
+ * The tasks a board column renders, in the order it renders them — the list
+ * the cursor row indexes into. Open tasks go through the same filter and sort
+ * as the board view; in zoom mode the done tasks follow, in file order.
+ */
+function visibleColumnTasks(store: TuiStore, allTasks: Task[]): Task[] {
+  const openTasks = store.applyBoardFilter(allTasks.filter((t) => !t.done));
+  return store.singlePane()
+    ? [...openTasks, ...allTasks.filter((t) => t.done)]
+    : openTasks;
 }
 
 // ─── Shared task-level action dispatcher ────────────────────────────────────
@@ -832,6 +848,17 @@ function dispatchTaskAction(
   }
   if (key.name === "m") {
     store.scheduleMarkedOr(ref, isoTomorrow(), "tomorrow");
+    return true;
+  }
+
+  // Unschedule (u): clear the date and the time block. Clearing the date
+  // already drops the block; a block left on an undated task goes too.
+  if (key.name === "u" && !key.shift && !key.ctrl) {
+    const n = store.applyToMarkedOr(ref, (r) => {
+      if (store.getTask(r)?.scheduled !== undefined) store.setScheduled(r, undefined);
+      if (store.getTask(r)?.timeBlock) store.setTimeBlock(r, undefined);
+    });
+    if (n > 0) store.flashBanner("info", n > 1 ? `${n} tasks unscheduled` : "Unscheduled");
     return true;
   }
 
